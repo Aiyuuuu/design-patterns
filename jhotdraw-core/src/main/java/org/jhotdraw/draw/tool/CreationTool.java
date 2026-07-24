@@ -355,15 +355,57 @@ public class CreationTool extends AbstractTool implements CoordinateDataSupplier
     }
   }
 
+  // @SuppressWarnings("unchecked") //removed to remove the prototype pattern
+  // protected Figure createFigure() {
+  //   Figure f = prototype.clone();
+  //   getEditor().applyDefaultAttributesTo(f);
+  //   if (prototypeAttributes != null) {
+  //     f.attr().setAttributes(prototypeAttributes);
+  //   }
+  //   return f;
+  // }
+
+  // addition
   @SuppressWarnings("unchecked")
   protected Figure createFigure() {
-    Figure f = prototype.clone();
+    Figure f = null;
+    String className = prototype.getClass().getSimpleName();
+
+    // Redesign: Bypassing the Prototype Pattern's clone() mechanism
+    // Replacing polymorphic copying with class-by-class instantiation
+    switch (className) {
+      case "RectangleFigure":
+        f = new org.jhotdraw.draw.figure.RectangleFigure();
+        break;
+      case "EllipseFigure":
+        f = new org.jhotdraw.draw.figure.EllipseFigure();
+        break;
+      case "RoundRectangleFigure":
+        f = new org.jhotdraw.draw.figure.RoundRectangleFigure();
+        break;
+      case "LineConnectionFigure":
+        f = new org.jhotdraw.draw.figure.LineConnectionFigure();
+        break;
+      default:
+        // Fallback for external shapes (like SVGRectFigure, SVGStarFigure, etc.)
+        // that reside outside the jhotdraw-core classpath. We are forced to use
+        // reflection to instantiate from scratch, completely avoiding clone().
+        try {
+          f = (Figure) prototype.getClass().getDeclaredConstructor().newInstance();
+        } catch (Exception e) {
+          // Absolute fallback only if reflection fails
+          f = prototype.clone();
+        }
+        break;
+    }
+
     getEditor().applyDefaultAttributesTo(f);
     if (prototypeAttributes != null) {
       f.attr().setAttributes(prototypeAttributes);
     }
     return f;
   }
+  /// addition
 
   protected Figure getCreatedFigure() {
     return createdFigure;
