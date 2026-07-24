@@ -31,12 +31,21 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import org.jhotdraw.draw.*;
-import org.jhotdraw.draw.figure.CompositeFigure;
 import org.jhotdraw.draw.figure.Figure;
 import org.jhotdraw.draw.io.InputFormat;
 import org.jhotdraw.samples.svg.Gradient;
+import org.jhotdraw.samples.svg.LinearGradient;
+import org.jhotdraw.samples.svg.RadialGradient;
 import org.jhotdraw.samples.svg.SVGAttributeKeys.TextAnchor;
+import org.jhotdraw.samples.svg.figures.SVGBezierFigure;
+import org.jhotdraw.samples.svg.figures.SVGEllipseFigure;
 import org.jhotdraw.samples.svg.figures.SVGFigure;
+import org.jhotdraw.samples.svg.figures.SVGGroupFigure;
+import org.jhotdraw.samples.svg.figures.SVGImageFigure;
+import org.jhotdraw.samples.svg.figures.SVGPathFigure;
+import org.jhotdraw.samples.svg.figures.SVGRectFigure;
+import org.jhotdraw.samples.svg.figures.SVGTextAreaFigure;
+import org.jhotdraw.samples.svg.figures.SVGTextFigure;
 import org.jhotdraw.utils.formatter.FontFormatter;
 import org.jhotdraw.utils.geom.path.BezierPath;
 import org.jhotdraw.utils.io.Base64;
@@ -61,7 +70,8 @@ import org.xml.sax.SAXException;
 public class SVGInputFormat implements InputFormat {
 
   /** The SVGFigure factory is used to create Figure's for the drawing. */
-  private SVGFigureFactory factory;
+  // private SVGFigureFactory factory; // SVGFigureFactory factory field removed to eliminate
+  // Abstract Factory pattern.
 
   /**
    * URL pointing to the SVG input file. This is used as a base URL for resources that are
@@ -141,13 +151,19 @@ public class SVGInputFormat implements InputFormat {
   /** Holds the document that is currently being read. */
   private Element document;
 
-  public SVGInputFormat() {
-    this(new DefaultSVGFigureFactory());
-  }
+  // public SVGInputFormat() {
+  //   this(new DefaultSVGFigureFactory()); // removed to remove the factory pattern
+  // }
 
-  public SVGInputFormat(SVGFigureFactory factory) {
-    this.factory = factory;
+  // public SVGInputFormat(SVGFigureFactory factory) { // removed to remove the factory pattern
+  //   this.factory = factory;
+  // }
+
+  // addition
+  public SVGInputFormat() {
+    // Default constructor (no longer receives or instantiates a factory)
   }
+  /// addition
 
   public void read(File file, Drawing drawing, boolean replace) throws IOException {
     this.url = file.toURI().toURL();
@@ -393,7 +409,14 @@ public class SVGInputFormat implements InputFormat {
     HashMap<AttributeKey<?>, Object> a = new HashMap<AttributeKey<?>, Object>();
     readCoreAttributes(elem, a);
     readOpacityAttribute(elem, a);
-    CompositeFigure g = factory.createG(a);
+
+    // CompositeFigure g = factory.createG(a); // removed to remove the factory pattern
+
+    // addition
+    SVGGroupFigure g = new SVGGroupFigure();
+    g.attr().setAttributes(a);
+    /// addition
+
     NodeList list = elem.getChildNodes();
     for (int i = 0; i < list.getLength(); i++) {
       Element child = (Element) list.item(i);
@@ -417,7 +440,14 @@ public class SVGInputFormat implements InputFormat {
   private Figure readAElement(Element elem) throws IOException {
     HashMap<AttributeKey<?>, Object> a = new HashMap<AttributeKey<?>, Object>();
     readCoreAttributes(elem, a);
-    CompositeFigure g = factory.createG(a);
+
+    // CompositeFigure g = factory.createG(a); // removed to remove the factory pattern
+
+    // addition
+    SVGGroupFigure g = new SVGGroupFigure();
+    g.attr().setAttributes(a);
+    /// addition
+
     String href = readAttribute(elem, "xlink:href", null);
     if (href == null) {
       href = readAttribute(elem, "href", null);
@@ -534,7 +564,17 @@ public class SVGInputFormat implements InputFormat {
     }
     double rx = toNumber(elem, rxValue.equals("none") ? "0" : rxValue);
     double ry = toNumber(elem, ryValue.equals("none") ? "0" : ryValue);
-    Figure figure = factory.createRect(x, y, w, h, rx, ry, a);
+
+    // Figure figure = factory.createRect(x, y, w, h, rx, ry, a); //removed to remove the factory
+    // pattern
+
+    // addition
+    SVGRectFigure figure = new SVGRectFigure();
+    figure.setBounds(new Point2D.Double(x, y), new Point2D.Double(x + w, y + h));
+    figure.setArc(rx, ry);
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -549,7 +589,14 @@ public class SVGInputFormat implements InputFormat {
     double cx = toWidth(elem, readAttribute(elem, "cx", "0"));
     double cy = toHeight(elem, readAttribute(elem, "cy", "0"));
     double r = toWidth(elem, readAttribute(elem, "r", "0"));
-    Figure figure = factory.createCircle(cx, cy, r, a);
+
+    // Figure figure = factory.createCircle(cx, cy, r, a);  //removed to remove the factory pattern
+
+    // addition
+    SVGEllipseFigure figure = new SVGEllipseFigure(cx - r, cy - r, r * 2d, r * 2d);
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -565,7 +612,15 @@ public class SVGInputFormat implements InputFormat {
     double cy = toHeight(elem, readAttribute(elem, "cy", "0"));
     double rx = toWidth(elem, readAttribute(elem, "rx", "0"));
     double ry = toHeight(elem, readAttribute(elem, "ry", "0"));
-    Figure figure = factory.createEllipse(cx, cy, rx, ry, a);
+
+    // Figure figure = factory.createEllipse(cx, cy, rx, ry, a);  //removed to remove the factory
+    // pattern
+
+    // addition
+    SVGEllipseFigure figure = new SVGEllipseFigure(cx - rx, cy - ry, rx * 2d, ry * 2d);
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -601,11 +656,22 @@ public class SVGInputFormat implements InputFormat {
         URL imageUrl = new URL(url, href);
         // Check whether the imageURL is an SVG image.
         // Load it as a group.
+
+        // if (imageUrl.getFile().endsWith("svg")) {
+        //   SVGInputFormat svgImage = new SVGInputFormat(factory);
+        //   Drawing svgDrawing = new DefaultDrawing(); //removed to remove the factory pattern
+        //   svgImage.read(imageUrl, svgDrawing, true);
+        //   CompositeFigure svgImageGroup = factory.createG(a);
+
+        // addition
         if (imageUrl.getFile().endsWith("svg")) {
-          SVGInputFormat svgImage = new SVGInputFormat(factory);
+          SVGInputFormat svgImage = new SVGInputFormat();
           Drawing svgDrawing = new DefaultDrawing();
           svgImage.read(imageUrl, svgDrawing, true);
-          CompositeFigure svgImageGroup = factory.createG(a);
+          SVGGroupFigure svgImageGroup = new SVGGroupFigure();
+          svgImageGroup.attr().setAttributes(a);
+          /// addition
+
           for (Figure f : svgDrawing.getChildren()) {
             svgImageGroup.add(f);
           }
@@ -647,7 +713,17 @@ public class SVGInputFormat implements InputFormat {
       // if (DEBUG) System.out.println("FAILED:"+imageUrl);
     }
     // Create a figure from the image data and the buffered image.
-    Figure figure = factory.createImage(x, y, w, h, imageData, bufferedImage, a);
+
+    // Figure figure = factory.createImage(x, y, w, h, imageData, bufferedImage, a); //removed to
+    // remove the factory pattern
+
+    // addition
+    SVGImageFigure figure = new SVGImageFigure();
+    figure.setBounds(new Point2D.Double(x, y), new Point2D.Double(x + w, y + h));
+    figure.setImage(imageData, bufferedImage);
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -674,7 +750,20 @@ public class SVGInputFormat implements InputFormat {
     double y1 = toNumber(elem, readAttribute(elem, "y1", "0"));
     double x2 = toNumber(elem, readAttribute(elem, "x2", "0"));
     double y2 = toNumber(elem, readAttribute(elem, "y2", "0"));
-    Figure figure = factory.createLine(x1, y1, x2, y2, a);
+
+    // Figure figure = factory.createLine(x1, y1, x2, y2, a); //removed to remove the factory
+    // pattern
+
+    // addition
+    SVGPathFigure figure = new SVGPathFigure();
+    figure.removeAllChildren();
+    SVGBezierFigure bf = new SVGBezierFigure();
+    bf.addNode(new BezierPath.Node(x1, y1));
+    bf.addNode(new BezierPath.Node(x2, y2));
+    figure.add(bf);
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -687,7 +776,20 @@ public class SVGInputFormat implements InputFormat {
     readOpacityAttribute(elem, a);
     readLineAttributes(elem, a);
     Point2D.Double[] points = toPoints(elem, readAttribute(elem, "points", ""));
-    Figure figure = factory.createPolyline(points, a);
+
+    // Figure figure = factory.createPolyline(points, a); //removed to remove the factory pattern
+
+    // addition
+    SVGPathFigure figure = new SVGPathFigure();
+    figure.removeAllChildren();
+    SVGBezierFigure bf = new SVGBezierFigure();
+    for (int i = 0; i < points.length; i++) {
+      bf.addNode(new BezierPath.Node(points[i].x, points[i].y));
+    }
+    figure.add(bf);
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -700,7 +802,21 @@ public class SVGInputFormat implements InputFormat {
     readOpacityAttribute(elem, a);
     readShapeAttributes(elem, a);
     Point2D.Double[] points = toPoints(elem, readAttribute(elem, "points", ""));
-    Figure figure = factory.createPolygon(points, a);
+
+    // Figure figure = factory.createPolygon(points, a); //removed to remove the factory pattern
+
+    // addition
+    SVGPathFigure figure = new SVGPathFigure();
+    figure.removeAllChildren();
+    SVGBezierFigure bf = new SVGBezierFigure();
+    for (int i = 0; i < points.length; i++) {
+      bf.addNode(new BezierPath.Node(points[i].x, points[i].y));
+    }
+    bf.setClosed(true);
+    figure.add(bf);
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -713,7 +829,20 @@ public class SVGInputFormat implements InputFormat {
     readOpacityAttribute(elem, a);
     readShapeAttributes(elem, a);
     BezierPath[] beziers = toPath(elem, readAttribute(elem, "d", ""));
-    Figure figure = factory.createPath(beziers, a);
+
+    // Figure figure = factory.createPath(beziers, a); //removed to remove the factory pattern
+
+    // addition
+    SVGPathFigure figure = new SVGPathFigure();
+    figure.removeAllChildren();
+    for (int i = 0; i < beziers.length; i++) {
+      SVGBezierFigure bf = new SVGBezierFigure();
+      bf.setBezierPath(beziers[i]);
+      figure.add(bf);
+    }
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -780,7 +909,24 @@ public class SVGInputFormat implements InputFormat {
       ex.initCause(e);
       throw ex;
     }
-    Figure figure = factory.createText(coordinates, rotate, doc, a);
+
+    // Figure figure = factory.createText(coordinates, rotate, doc, a); //removed to remove the
+    // factory pattern
+
+    // addition
+    SVGTextFigure figure = new SVGTextFigure();
+    figure.setCoordinates(coordinates);
+    figure.setRotates(rotate);
+    try {
+      figure.setText(doc.getText(0, doc.getLength()));
+    } catch (BadLocationException e) {
+      InternalError ex = new InternalError(e.getMessage());
+      ex.initCause(e);
+      throw ex;
+    }
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -824,7 +970,23 @@ public class SVGInputFormat implements InputFormat {
       ex.initCause(e);
       throw ex;
     }
-    Figure figure = factory.createTextArea(x, y, w, h, doc, a);
+
+    // Figure figure = factory.createTextArea(x, y, w, h, doc, a); //removed to remove the factory
+    // pattern
+
+    // addition
+    SVGTextAreaFigure figure = new SVGTextAreaFigure();
+    figure.setBounds(new Point2D.Double(x, y), new Point2D.Double(x + w, y + h));
+    try {
+      figure.setText(doc.getText(0, doc.getLength()));
+    } catch (BadLocationException e) {
+      InternalError ex = new InternalError(e.getMessage());
+      ex.initCause(e);
+      throw ex;
+    }
+    figure.attr().setAttributes(a);
+    /// addition
+
     elementObjects.put(elem, figure);
     return figure;
   }
@@ -2694,8 +2856,15 @@ public class SVGInputFormat implements InputFormat {
       stopOpacities[i] = toDouble(stopElem, readAttribute(stopElem, "stop-opacity", "1"), 1, 0, 1);
     }
     AffineTransform tx = toTransform(elem, readAttribute(elem, "gradientTransform", "none"));
-    Gradient gradient = factory.createLinearGradient(
+
+    // Gradient gradient = factory.createLinearGradient( //removed to remove the factory pattern
+    //     x1, y1, x2, y2, stopOffsets, stopColors, stopOpacities, isRelativeToFigureBounds, tx);
+
+    // addition
+    Gradient gradient = new LinearGradient(
         x1, y1, x2, y2, stopOffsets, stopColors, stopOpacities, isRelativeToFigureBounds, tx);
+    /// addition
+
     elementObjects.put(elem, gradient);
   }
 
@@ -2764,8 +2933,15 @@ public class SVGInputFormat implements InputFormat {
       stopOpacities[i] = toDouble(stopElem, readAttribute(stopElem, "stop-opacity", "1"), 1, 0, 1);
     }
     AffineTransform tx = toTransform(elem, readAttribute(elem, "gradientTransform", "none"));
-    Gradient gradient = factory.createRadialGradient(
+
+    // Gradient gradient = factory.createRadialGradient( //removed to remove the factory pattern
+    //     cx, cy, fx, fy, r, stopOffsets, stopColors, stopOpacities, isRelativeToFigureBounds, tx);
+
+    // addition
+    Gradient gradient = new RadialGradient(
         cx, cy, fx, fy, r, stopOffsets, stopColors, stopOpacities, isRelativeToFigureBounds, tx);
+    /// addition
+
     elementObjects.put(elem, gradient);
   }
 
